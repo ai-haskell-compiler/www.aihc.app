@@ -181,6 +181,7 @@ cabal list-bin exe:aihc</code></pre>
         <button role="tab" id="tab-ex-threads" aria-controls="panel-ex-threads">Green threads</button>
         <button role="tab" id="tab-ex-unboxed" aria-controls="panel-ex-unboxed">Unboxed types</button>
         <button role="tab" id="tab-ex-generics" aria-controls="panel-ex-generics">Generics</button>
+        <button role="tab" id="tab-ex-printf" aria-controls="panel-ex-printf">Type-level printf</button>
         <button role="tab" id="tab-ex-splices" aria-controls="panel-ex-splices">Template Haskell</button>
         <button role="tab" id="tab-ex-mandelbrot" aria-controls="panel-ex-mandelbrot">Mandelbrot</button>
       </div>
@@ -406,6 +407,80 @@ main = putStrLn (toJSON aihc)
             <pre class="example-out"><code><span class="t-prompt">%</span> aihc build generics.hs
 <span class="t-prompt">%</span> ./generics
 <span class="example-stdout">{"name": "AIHC", "selfHosting": true, "targets": [{"triple": "x86_64-linux", "bits": 64}, {"triple": "aarch64-darwin", "bits": 64}, {"triple": "wasm32", "bits": 32}], "successor": null}</span></code></pre>
+          </div>
+        </div>
+      </div>
+      <div class="panel example" role="tabpanel" id="panel-ex-printf" aria-labelledby="tab-ex-printf" data-example="printf">
+        <h3>Type-level printf</h3>
+        <div class="example-grid">
+          <pre class="example-code"><code><span class="h-p">{-# LANGUAGE AllowAmbiguousTypes, DataKinds, FlexibleInstances #-}</span>
+<span class="h-p">{-# LANGUAGE KindSignatures, ScopedTypeVariables, TypeApplications #-}</span>
+<span class="h-p">{-# LANGUAGE TypeFamilies, UndecidableInstances #-}</span>
+<span class="h-k">import</span> <span class="h-t">Data</span>.<span class="h-t">Kind</span> (<span class="h-t">Type</span>)
+<span class="h-k">import</span> <span class="h-t">Data</span>.<span class="h-t">Proxy</span>
+<span class="h-k">import</span> <span class="h-t">GHC</span>.<span class="h-t">TypeLits</span>
+
+<span class="h-c">-- A format is a list of pieces: literal text, a %s, or a %d.</span>
+<span class="h-k">data</span> <span class="h-t">Piece</span> = <span class="h-t">Lit</span> <span class="h-t">Symbol</span> | <span class="h-t">Str</span> | <span class="h-t">Num</span>
+
+<span class="h-c">-- Parse the format string one character at a time, at compile time.</span>
+<span class="h-k">type</span> <span class="h-k">family</span> <span class="h-t">Parse</span> (s :: <span class="h-t">Symbol</span>) :: [<span class="h-t">Piece</span>] <span class="h-k">where</span>
+  <span class="h-t">Parse</span> s = <span class="h-t">Go</span> (<span class="h-t">UnconsSymbol</span> s) <span class="h-s">""</span>
+
+<span class="h-k">type</span> <span class="h-k">family</span> <span class="h-t">Go</span> (m :: <span class="h-t">Maybe</span> (<span class="h-t">Char</span>, <span class="h-t">Symbol</span>)) (acc :: <span class="h-t">Symbol</span>) :: [<span class="h-t">Piece</span>] <span class="h-k">where</span>
+  <span class="h-t">Go</span> '<span class="h-t">Nothing</span> <span class="h-s">""</span> = '[]
+  <span class="h-t">Go</span> '<span class="h-t">Nothing</span> acc = '[ '<span class="h-t">Lit</span> acc]
+  <span class="h-t">Go</span> ('<span class="h-t">Just</span> '( <span class="h-s">'%'</span>, s)) acc = <span class="h-t">Flush</span> acc (<span class="h-t">Spec</span> (<span class="h-t">UnconsSymbol</span> s))
+  <span class="h-t">Go</span> ('<span class="h-t">Just</span> '( c, s)) acc = <span class="h-t">Go</span> (<span class="h-t">UnconsSymbol</span> s) (<span class="h-t">AppendSymbol</span> acc (<span class="h-t">ConsSymbol</span> c <span class="h-s">""</span>))
+
+<span class="h-k">type</span> <span class="h-k">family</span> <span class="h-t">Spec</span> (m :: <span class="h-t">Maybe</span> (<span class="h-t">Char</span>, <span class="h-t">Symbol</span>)) :: [<span class="h-t">Piece</span>] <span class="h-k">where</span>
+  <span class="h-t">Spec</span> ('<span class="h-t">Just</span> '( <span class="h-s">'s'</span>, s)) = '<span class="h-t">Str</span> ': <span class="h-t">Parse</span> s
+  <span class="h-t">Spec</span> ('<span class="h-t">Just</span> '( <span class="h-s">'d'</span>, s)) = '<span class="h-t">Num</span> ': <span class="h-t">Parse</span> s
+  <span class="h-t">Spec</span> ('<span class="h-t">Just</span> '( <span class="h-s">'%'</span>, s)) = '<span class="h-t">Lit</span> <span class="h-s">"%"</span> ': <span class="h-t">Parse</span> s
+  <span class="h-t">Spec</span> m = <span class="h-t">TypeError</span> ('<span class="h-t">Text</span> <span class="h-s">"Unknown format specifier"</span>)
+
+<span class="h-k">type</span> <span class="h-k">family</span> <span class="h-t">Flush</span> (acc :: <span class="h-t">Symbol</span>) (rest :: [<span class="h-t">Piece</span>]) :: [<span class="h-t">Piece</span>] <span class="h-k">where</span>
+  <span class="h-t">Flush</span> <span class="h-s">""</span> rest = rest
+  <span class="h-t">Flush</span> acc rest = '<span class="h-t">Lit</span> acc ': rest
+
+<span class="h-c">-- The type of printf follows from the pieces.</span>
+<span class="h-k">type</span> <span class="h-k">family</span> <span class="h-t">Printf</span> (ps :: [<span class="h-t">Piece</span>]) :: <span class="h-t">Type</span> <span class="h-k">where</span>
+  <span class="h-t">Printf</span> '[] = <span class="h-t">String</span>
+  <span class="h-t">Printf</span> ('<span class="h-t">Lit</span> s ': ps) = <span class="h-t">Printf</span> ps
+  <span class="h-t">Printf</span> ('<span class="h-t">Str</span> ': ps) = <span class="h-t">String</span> -&gt; <span class="h-t">Printf</span> ps
+  <span class="h-t">Printf</span> ('<span class="h-t">Num</span> ': ps) = <span class="h-t">Int</span> -&gt; <span class="h-t">Printf</span> ps
+
+<span class="h-k">class</span> <span class="h-t">Format</span> (ps :: [<span class="h-t">Piece</span>]) <span class="h-k">where</span>
+  format :: <span class="h-t">String</span> -&gt; <span class="h-t">Printf</span> ps
+
+<span class="h-k">instance</span> <span class="h-t">Format</span> '[] <span class="h-k">where</span>
+  format acc = acc
+
+<span class="h-k">instance</span> (<span class="h-t">KnownSymbol</span> s, <span class="h-t">Format</span> ps) =&gt; <span class="h-t">Format</span> ('<span class="h-t">Lit</span> s ': ps) <span class="h-k">where</span>
+  format acc = format @ps (acc ++ symbolVal (<span class="h-t">Proxy</span> :: <span class="h-t">Proxy</span> s))
+
+<span class="h-k">instance</span> <span class="h-t">Format</span> ps =&gt; <span class="h-t">Format</span> ('<span class="h-t">Str</span> ': ps) <span class="h-k">where</span>
+  format acc s = format @ps (acc ++ s)
+
+<span class="h-k">instance</span> <span class="h-t">Format</span> ps =&gt; <span class="h-t">Format</span> ('<span class="h-t">Num</span> ': ps) <span class="h-k">where</span>
+  format acc n = format @ps (acc ++ show n)
+
+printf :: <span class="h-k">forall</span> (fmt :: <span class="h-t">Symbol</span>). <span class="h-t">Format</span> (<span class="h-t">Parse</span> fmt) =&gt; <span class="h-t">Printf</span> (<span class="h-t">Parse</span> fmt)
+printf = format @(<span class="h-t">Parse</span> fmt) <span class="h-s">""</span>
+
+main :: <span class="h-t">IO</span> ()
+main = <span class="h-k">do</span>
+  putStrLn (printf @<span class="h-s">"%s is %d years old"</span> <span class="h-s">"Haskell"</span> <span class="h-n">36</span>)
+  putStrLn (printf @<span class="h-s">"%d%% of %s"</span> <span class="h-n">50</span> <span class="h-s">"base"</span>)
+  putStrLn (printf @<span class="h-s">"no arguments at all"</span>)
+  <span class="h-c">-- printf @"%d" "oops" does not compile: the type says Int.</span></code></pre>
+          <div class="example-run">
+            <p class="example-note">Type families parse the format string at compile time, and the type of printf follows from it. A wrong argument is a type error, not a crash.</p>
+            <pre class="example-out"><code><span class="t-prompt">%</span> aihc build printf.hs
+<span class="t-prompt">%</span> ./printf
+<span class="example-stdout">Haskell is 36 years old
+50% of base
+no arguments at all</span></code></pre>
           </div>
         </div>
       </div>
