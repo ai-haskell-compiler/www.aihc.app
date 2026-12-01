@@ -4,7 +4,7 @@
 import { escape, highlight } from "./highlight.mjs";
 
 // The AIHC web kit of one release. To move to a new release, change the version.
-const KIT = "https://assets.aihc.app/play/releases/0.2.1/";
+const KIT = "https://assets.aihc.app/play/releases/0.3.1/";
 // A program that prints more than this is stopped.
 const OUTPUT_LIMIT = 64 * 1024;
 
