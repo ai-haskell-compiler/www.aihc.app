@@ -181,6 +181,7 @@ cabal list-bin exe:aihc</code></pre>
         <button role="tab" id="tab-ex-threads" aria-controls="panel-ex-threads">Green threads</button>
         <button role="tab" id="tab-ex-unboxed" aria-controls="panel-ex-unboxed">Unboxed types</button>
         <button role="tab" id="tab-ex-generics" aria-controls="panel-ex-generics">Generics</button>
+        <button role="tab" id="tab-ex-splices" aria-controls="panel-ex-splices">Template Haskell</button>
         <button role="tab" id="tab-ex-mandelbrot" aria-controls="panel-ex-mandelbrot">Mandelbrot</button>
       </div>
       <div class="panel example" role="tabpanel" id="panel-ex-lazy" aria-labelledby="tab-ex-lazy" data-example="lazy">
@@ -405,6 +406,49 @@ main = putStrLn (toJSON aihc)
             <pre class="example-out"><code><span class="t-prompt">%</span> aihc build generics.hs
 <span class="t-prompt">%</span> ./generics
 <span class="example-stdout">{"name": "AIHC", "selfHosting": true, "targets": [{"triple": "x86_64-linux", "bits": 64}, {"triple": "aarch64-darwin", "bits": 64}, {"triple": "wasm32", "bits": 32}], "successor": null}</span></code></pre>
+          </div>
+        </div>
+      </div>
+      <div class="panel example" role="tabpanel" id="panel-ex-splices" aria-labelledby="tab-ex-splices" data-example="splices">
+        <h3>Template Haskell</h3>
+        <div class="example-grid">
+          <pre class="example-code"><code><span class="h-p">{-# LANGUAGE TemplateHaskell #-}</span>
+<span class="h-k">import</span> <span class="h-t">Language</span>.<span class="h-t">Haskell</span>.<span class="h-t">TH</span>
+
+<span class="h-k">data</span> <span class="h-t">Planet</span> = <span class="h-t">Planet</span> { name :: <span class="h-t">String</span>, moons :: <span class="h-t">Int</span>, rings :: <span class="h-t">Bool</span> }
+
+<span class="h-c">-- reify reads the record at compile time, and the splice writes a</span>
+<span class="h-c">-- function that shows each field with its name.</span>
+$(<span class="h-k">do</span>
+    <span class="h-t">TyConI</span> (<span class="h-t">DataD</span> _ _ _ _ [<span class="h-t">RecC</span> con fields] _) &lt;- reify ''<span class="h-t">Planet</span>
+    p &lt;- newName <span class="h-s">"p"</span>
+    <span class="h-k">let</span> field (f, _, _) = [| $(stringE (nameBase f)) ++ <span class="h-s">" = "</span> ++ show ($(varE f) $(varE p)) |]
+        body = [| $(stringE (nameBase con)) ++ <span class="h-s">" { "</span> ++ foldr1 (\a b -&gt; a ++ <span class="h-s">", "</span> ++ b) $(listE (map field fields)) ++ <span class="h-s">" }"</span> |]
+    fun &lt;- funD (mkName <span class="h-s">"describe"</span>) [clause [varP p] (normalB body) []]
+    pure [fun])
+
+<span class="h-c">-- The compiler finds the primes. The program only prints them.</span>
+primes :: [<span class="h-t">Int</span>]
+primes = $(<span class="h-k">let</span> sieve (n : ns) = n : sieve [m | m &lt;- ns, m `mod` n /= <span class="h-n">0</span>]
+           <span class="h-k">in</span> listE (map (litE . integerL) (take <span class="h-n">12</span> (sieve [<span class="h-n">2</span> ..]))))
+
+main :: <span class="h-t">IO</span> ()
+main = <span class="h-k">do</span>
+  putStrLn (describe (<span class="h-t">Planet</span> <span class="h-s">"Saturn"</span> <span class="h-n">146</span> <span class="h-t">True</span>))
+  putStrLn (describe (<span class="h-t">Planet</span> <span class="h-s">"Mars"</span> <span class="h-n">2</span> <span class="h-t">False</span>))
+  print primes
+  <span class="h-c">-- A splice writes the lambda that takes the third of four.</span>
+  <span class="h-k">let</span> third = $(<span class="h-k">do</span> x &lt;- newName <span class="h-s">"x"</span>
+                   lamE [tupP [<span class="h-k">if</span> k == <span class="h-n">3</span> <span class="h-k">then</span> varP x <span class="h-k">else</span> wildP | k &lt;- [<span class="h-n">1</span> .. <span class="h-n">4</span> :: <span class="h-t">Int</span>]]] (varE x))
+  putStrLn (third (<span class="h-n">1</span> :: <span class="h-t">Int</span>, <span class="h-s">'b'</span>, <span class="h-s">"the third"</span>, <span class="h-t">True</span>))</code></pre>
+          <div class="example-run">
+            <p class="example-note">Splices run at compile time. One reads a record with reify and writes a function for it, and one computes a table of primes. In the browser, the splices run in the browser too.</p>
+            <pre class="example-out"><code><span class="t-prompt">%</span> aihc build splices.hs
+<span class="t-prompt">%</span> ./splices
+<span class="example-stdout">Planet { name = "Saturn", moons = 146, rings = True }
+Planet { name = "Mars", moons = 2, rings = False }
+[2,3,5,7,11,13,17,19,23,29,31,37]
+the third</span></code></pre>
           </div>
         </div>
       </div>

@@ -16,8 +16,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      AIHC_VERSION: "0.2.0"
-      AIHC_SHA256: 35d3745aa8fcc4322e3d9e369b765cc8190d0dc76df65d3dbe6819ee695cfa92
+      AIHC_VERSION: "0.3.1"
+      AIHC_SHA256: 74155a7822c7bdf05ee9711127cf0b06d0f07a9de1e9e7d05a88af0650105a3f
     steps:
       - uses: actions/checkout@v4
 

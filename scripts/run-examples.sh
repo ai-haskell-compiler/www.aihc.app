@@ -22,7 +22,15 @@ for source in "$root"/examples/*.hs; do
   id=$(basename "$source" .hs)
   expected="$root/examples/$id.out"
   cp "$source" "$work/$id.hs"
-  (cd "$work" && "$aihc" build "$id.hs" --output "$work/$id" >"$work/$id.log" 2>&1) || {
+  # The compiler in the browser has the template-haskell package. Give it
+  # to aihc for a program with splices. The splices run as native code: the
+  # release archives of aihc 0.3.1 lack the file that the WebAssembly sandbox
+  # needs. The examples are the code of this repository, so we trust them.
+  options=()
+  if grep -q 'LANGUAGE.*TemplateHaskell' "$source"; then
+    options=(--package template-haskell --unsafe-disable-th-sandbox "$id")
+  fi
+  (cd "$work" && "$aihc" build "$id.hs" ${options[@]+"${options[@]}"} --output "$work/$id" >"$work/$id.log" 2>&1) || {
     echo "FAIL $id: aihc build failed" >&2
     cat "$work/$id.log" >&2
     status=1
