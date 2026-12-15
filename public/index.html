@@ -136,17 +136,15 @@
 
       <div class="panel" role="tabpanel" id="panel-macos" aria-labelledby="tab-macos">
         <h3>macOS</h3>
-        <pre><code>VERSION=$(curl -sLo /dev/null -w '%{url_effective}' https://github.com/ai-haskell-compiler/aihc/releases/latest | sed 's|.*/v||')
-curl -L https://github.com/ai-haskell-compiler/aihc/releases/download/v$VERSION/aihc-$VERSION-apple-arm64.tar.gz | tar -xz
-sudo install aihc-$VERSION-apple-arm64/aihc /usr/local/bin/aihc</code></pre>
+        <pre><code>curl -L https://github.com/ai-haskell-compiler/aihc/releases/latest/download/aihc-apple-arm64.gz | gunzip > aihc
+sudo install aihc /usr/local/bin/aihc</code></pre>
         <p class="panel-note">The latest release binary for Apple silicon. The core libraries are embedded in the executable.</p>
       </div>
 
       <div class="panel" role="tabpanel" id="panel-linux" aria-labelledby="tab-linux">
         <h3>Linux</h3>
-        <pre><code>VERSION=$(curl -sLo /dev/null -w '%{url_effective}' https://github.com/ai-haskell-compiler/aihc/releases/latest | sed 's|.*/v||')
-curl -L https://github.com/ai-haskell-compiler/aihc/releases/download/v$VERSION/aihc-$VERSION-linux-amd64.tar.gz | tar -xz
-sudo install aihc-$VERSION-linux-amd64/aihc /usr/local/bin/aihc</code></pre>
+        <pre><code>curl -L https://github.com/ai-haskell-compiler/aihc/releases/latest/download/aihc-linux-amd64.gz | gunzip > aihc
+sudo install aihc /usr/local/bin/aihc</code></pre>
         <p class="panel-note">The latest release binary for x86-64. The core libraries are embedded in the executable.</p>
       </div>
 
