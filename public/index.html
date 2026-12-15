@@ -120,8 +120,8 @@
   <div class="wrap install-inner">
     <div class="install-copy">
       <p class="kicker reveal">Install</p>
-      <h2 class="reveal">Get the compiler, <em>three ways.</em></h2>
-      <p class="section-lede reveal">Download a release binary, install an RPM, or build from source. The binaries are compiled by AIHC itself and need nothing else.</p>
+      <h2 class="reveal">Get the compiler, <em>four ways.</em></h2>
+      <p class="section-lede reveal">Download a release binary, install an RPM, install with Cabal, or build from source. The binaries are compiled by AIHC itself and need nothing else.</p>
       <p class="install-more reveal"><a class="arrow-link" href="https://github.com/ai-haskell-compiler/aihc/releases">All releases <span aria-hidden="true">→</span></a></p>
     </div>
 
@@ -130,21 +130,24 @@
         <button role="tab" id="tab-macos" aria-controls="panel-macos" data-os="mac">macOS</button>
         <button role="tab" id="tab-linux" aria-controls="panel-linux" data-os="linux">Linux</button>
         <button role="tab" id="tab-fedora" aria-controls="panel-fedora">Fedora</button>
+        <button role="tab" id="tab-cabal" aria-controls="panel-cabal">Cabal</button>
         <button role="tab" id="tab-source" aria-controls="panel-source">From source</button>
       </div>
 
       <div class="panel" role="tabpanel" id="panel-macos" aria-labelledby="tab-macos">
         <h3>macOS</h3>
-        <pre><code>curl -L https://github.com/ai-haskell-compiler/aihc/releases/download/v<span data-version>0.2.0</span>/aihc-<span data-version>0.2.0</span>-apple-arm64.tar.gz | tar -xz
-sudo install aihc-<span data-version>0.2.0</span>-apple-arm64/aihc /usr/local/bin/aihc</code></pre>
-        <p class="panel-note">Release binary for Apple silicon. The core libraries are embedded in the executable.</p>
+        <pre><code>VERSION=$(curl -sLo /dev/null -w '%{url_effective}' https://github.com/ai-haskell-compiler/aihc/releases/latest | sed 's|.*/v||')
+curl -L https://github.com/ai-haskell-compiler/aihc/releases/download/v$VERSION/aihc-$VERSION-apple-arm64.tar.gz | tar -xz
+sudo install aihc-$VERSION-apple-arm64/aihc /usr/local/bin/aihc</code></pre>
+        <p class="panel-note">The latest release binary for Apple silicon. The core libraries are embedded in the executable.</p>
       </div>
 
       <div class="panel" role="tabpanel" id="panel-linux" aria-labelledby="tab-linux">
         <h3>Linux</h3>
-        <pre><code>curl -L https://github.com/ai-haskell-compiler/aihc/releases/download/v<span data-version>0.2.0</span>/aihc-<span data-version>0.2.0</span>-linux-amd64.tar.gz | tar -xz
-sudo install aihc-<span data-version>0.2.0</span>-linux-amd64/aihc /usr/local/bin/aihc</code></pre>
-        <p class="panel-note">Release binary for x86-64. The core libraries are embedded in the executable.</p>
+        <pre><code>VERSION=$(curl -sLo /dev/null -w '%{url_effective}' https://github.com/ai-haskell-compiler/aihc/releases/latest | sed 's|.*/v||')
+curl -L https://github.com/ai-haskell-compiler/aihc/releases/download/v$VERSION/aihc-$VERSION-linux-amd64.tar.gz | tar -xz
+sudo install aihc-$VERSION-linux-amd64/aihc /usr/local/bin/aihc</code></pre>
+        <p class="panel-note">The latest release binary for x86-64. The core libraries are embedded in the executable.</p>
       </div>
 
       <div class="panel" role="tabpanel" id="panel-fedora" aria-labelledby="tab-fedora">
@@ -152,6 +155,13 @@ sudo install aihc-<span data-version>0.2.0</span>-linux-amd64/aihc /usr/local/bi
         <pre><code>sudo dnf copr enable petersen/aihc
 sudo dnf install aihc</code></pre>
         <p class="panel-note">RPMs for Fedora and EPEL from the <a href="https://copr.fedorainfracloud.org/coprs/petersen/aihc/">petersen/aihc Copr</a>.</p>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-cabal" aria-labelledby="tab-cabal">
+        <h3>Cabal</h3>
+        <pre><code>cabal update
+cabal install aihc</code></pre>
+        <p class="panel-note">Builds the latest release from <a href="https://hackage.haskell.org/package/aihc">Hackage</a> and puts aihc in Cabal's bin directory, usually ~/.local/bin. Needs GHC and Cabal.</p>
       </div>
 
       <div class="panel" role="tabpanel" id="panel-source" aria-labelledby="tab-source">

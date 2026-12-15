@@ -131,20 +131,6 @@ if (document.querySelector('[data-example]') && typeof WebAssembly === 'object' 
   import('/playground.mjs').catch(() => {});
 }
 
-// Show the newest release in the download commands. The page ships with a known-good version.
-const versions = document.querySelectorAll('[data-version]');
-if (versions.length) {
-  fetch('https://api.github.com/repos/ai-haskell-compiler/aihc/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
-    .then(response => (response.ok ? response.json() : Promise.reject()))
-    .then(release => {
-      const version = String(release.tag_name).replace(/^v/, '');
-      const names = new Set((release.assets || []).map(asset => asset.name));
-      const complete = ['apple-arm64', 'linux-amd64'].every(target => names.has(`aihc-${version}-${target}.tar.gz`));
-      if (/^\d+(\.\d+)+$/.test(version) && complete) versions.forEach(el => { el.textContent = version; });
-    })
-    .catch(() => {});
-}
-
 // Theme switch. The inline script in the page head has already set data-theme.
 const root = document.documentElement;
 const system = matchMedia('(prefers-color-scheme: dark)');
