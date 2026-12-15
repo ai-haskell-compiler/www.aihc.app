@@ -16,8 +16,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      AIHC_VERSION: "0.3.1"
-      AIHC_SHA256: 74155a7822c7bdf05ee9711127cf0b06d0f07a9de1e9e7d05a88af0650105a3f
+      AIHC_VERSION: "1.0.0"
+      AIHC_SHA256: c9cf1633d9a3b07eaac1824b15504d4cf4e95fb869d8e9fc24e8f63686621848
     steps:
       - uses: actions/checkout@v4
 
@@ -37,12 +37,13 @@ jobs:
       - name: Download aihc
         run: |
           set -euo pipefail
-          archive="aihc-$AIHC_VERSION-linux-amd64.tar.gz"
+          archive="aihc-$AIHC_VERSION-linux-amd64.gz"
           curl --fail --location --silent --show-error --output "$RUNNER_TEMP/$archive" \
             "https://github.com/ai-haskell-compiler/aihc/releases/download/v$AIHC_VERSION/$archive"
           echo "$AIHC_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
-          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/$archive"
-          echo "AIHC=$RUNNER_TEMP/aihc-$AIHC_VERSION-linux-amd64/aihc" >>"$GITHUB_ENV"
+          gunzip --stdout "$RUNNER_TEMP/$archive" >"$RUNNER_TEMP/aihc"
+          chmod +x "$RUNNER_TEMP/aihc"
+          echo "AIHC=$RUNNER_TEMP/aihc" >>"$GITHUB_ENV"
 
       - name: Run the examples
         run: scripts/run-examples.sh
